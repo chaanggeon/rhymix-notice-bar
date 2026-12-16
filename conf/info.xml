@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon version="0.2">
+	<title xml:lang="ko">상단 공지바 (Notice Bar)</title>
+	<title xml:lang="en">Top Notice Bar</title>
+	<description xml:lang="ko">사이트 최상단에 부드러운 파스텔 톤의 한줄 공지바를 표시하는 범용 Rhymix 애드온입니다. 닫기 유지(세션/24시간), 노출 대상(전체/비로그인/회원), HEX 색상 지정 및 라이트·다크 모드를 지원합니다.</description>
+	<description xml:lang="en">A standalone pastel top notice bar addon for Rhymix with dismiss memory, audience targeting, custom HEX color, and light/dark mode support.</description>
+	<version>1.0.0</version>
+	<date>2026-12-17</date>
+	<homepage>https://github.com/gcggo/rhymix-notice-bar</homepage>
+	<license link="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html">GPLv2</license>
+	<author email_address="" link="https://github.com/gcggo/rhymix-notice-bar">
+		<name xml:lang="ko">gcggo</name>
+		<name xml:lang="en">gcggo</name>
+	</author>
+	<extra_vars>
+		<var name="badge_text" type="text">
+			<title xml:lang="ko">공지 배지 텍스트</title>
+			<description xml:lang="ko">공지 문구 왼쪽에 표시되는 알약형 배지입니다. (기본: NOTICE · 예: 공지, EVENT, NEW)</description>
+		</var>
+		<var name="notice_text" type="text">
+			<title xml:lang="ko">공지 내용</title>
+			<description xml:lang="ko">상단 공지바에 표시할 한줄 문구를 입력하세요. 비워두면 공지바가 표시되지 않습니다.</description>
+		</var>
+		<var name="notice_url" type="text">
+			<title xml:lang="ko">클릭 이동 링크 (선택)</title>
+			<description xml:lang="ko">URL을 입력하면 공지 문구 클릭 시 해당 주소로 이동합니다.</description>
+		</var>
+		<var name="open_new_tab" type="select">
+			<title xml:lang="ko">새 창으로 열기</title>
+			<options value="N">
+				<title xml:lang="ko">현재 창에서 이동 (기본)</title>
+			</options>
+			<options value="Y">
+				<title xml:lang="ko">새 탭에서 열기</title>
+			</options>
+		</var>
+		<var name="accent_color" type="text">
+			<title xml:lang="ko">강조 HEX 색상코드 (선택)</title>
+			<description xml:lang="ko">예: #F26B5B — 비워두면 레이아웃 색상을 자동으로 따라갑니다.</description>
+		</var>
+		<var name="dismiss_mode" type="select">
+			<title xml:lang="ko">닫기 버튼 동작</title>
+			<options value="session">
+				<title xml:lang="ko">브라우저 종료 시까지 숨김 (기본)</title>
+			</options>
+			<options value="day">
+				<title xml:lang="ko">24시간 동안 숨김</title>
+			</options>
+			<options value="none">
+				<title xml:lang="ko">닫기 버튼 숨김 (항상 표시)</title>
+			</options>
+		</var>
+		<var name="display_target" type="select">
+			<title xml:lang="ko">노출 대상</title>
+			<options value="all">
+				<title xml:lang="ko">전체 방문자 (기본)</title>
+			</options>
+			<options value="guest">
+				<title xml:lang="ko">비로그인 방문자만</title>
+			</options>
+			<options value="member">
+				<title xml:lang="ko">로그인 회원만</title>
+			</options>
+		</var>
+	</extra_vars>
+</addon>
