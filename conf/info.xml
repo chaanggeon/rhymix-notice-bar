@@ -6,11 +6,11 @@
 	<description xml:lang="en">A standalone pastel top notice bar addon for Rhymix with dismiss memory, audience targeting, custom HEX color, and light/dark mode support.</description>
 	<version>1.0.0</version>
 	<date>2026-12-17</date>
-	<homepage>https://github.com/gcggo/rhymix-notice-bar</homepage>
+	<homepage>https://github.com/chaanggeon/rhymix-notice-bar</homepage>
 	<license link="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html">GPLv2</license>
-	<author email_address="" link="https://github.com/gcggo/rhymix-notice-bar">
-		<name xml:lang="ko">gcggo</name>
-		<name xml:lang="en">gcggo</name>
+	<author email_address="" link="https://github.com/chaanggeon/rhymix-notice-bar">
+		<name xml:lang="ko">chaanggeon</name>
+		<name xml:lang="en">chaanggeon</name>
 	</author>
 	<extra_vars>
 		<var name="badge_text" type="text">
