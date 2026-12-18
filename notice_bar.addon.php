@@ -27,12 +27,6 @@ if ($notice_bar_rendered)
 	return;
 }
 
-$notice_text = isset($addon_info->notice_text) ? trim((string)$addon_info->notice_text) : '';
-if ($notice_text === '')
-{
-	return;
-}
-
 // 노출 대상 체크
 $display_target = !empty($addon_info->display_target) ? (string)$addon_info->display_target : 'all';
 $is_logged = (bool)Context::get('is_logged');
@@ -45,24 +39,110 @@ if ($display_target === 'member' && !$is_logged)
 	return;
 }
 
+// 안전한 URL 스킴 판별 (http/https/상대경로/#/쿼리만 허용)
+$is_safe_url = function ($url) {
+	$url = trim((string)$url);
+	if ($url === '')
+	{
+		return false;
+	}
+	return (bool)preg_match('~^(https?://|/|\?|#)~i', $url);
+};
+
+$default_badge = (isset($addon_info->badge_text) && trim((string)$addon_info->badge_text) !== '')
+	? trim((string)$addon_info->badge_text)
+	: 'NOTICE';
+
+// 공지 1~5 슬롯 수집 (슬롯 1은 기존 v1.0 설정 키 badge_text / notice_text / notice_url 그대로 호환)
+$slot_keys = array(
+	array('badge' => 'badge_text', 'text' => 'notice_text', 'url' => 'notice_url'),
+	array('badge' => 'badge_text_2', 'text' => 'notice_text_2', 'url' => 'notice_url_2'),
+	array('badge' => 'badge_text_3', 'text' => 'notice_text_3', 'url' => 'notice_url_3'),
+	array('badge' => 'badge_text_4', 'text' => 'notice_text_4', 'url' => 'notice_url_4'),
+	array('badge' => 'badge_text_5', 'text' => 'notice_text_5', 'url' => 'notice_url_5'),
+);
+
+$items = array();
+$hash_parts = array();
+
+foreach ($slot_keys as $slot)
+{
+	$text_key = $slot['text'];
+	$badge_key = $slot['badge'];
+	$url_key = $slot['url'];
+
+	$raw_text = isset($addon_info->$text_key) ? trim((string)$addon_info->$text_key) : '';
+	if ($raw_text === '')
+	{
+		continue;
+	}
+
+	$slot_badge = (isset($addon_info->$badge_key) && trim((string)$addon_info->$badge_key) !== '')
+		? trim((string)$addon_info->$badge_key)
+		: $default_badge;
+
+	$raw_url = isset($addon_info->$url_key) ? trim((string)$addon_info->$url_key) : '';
+	$slot_url = $is_safe_url($raw_url) ? $raw_url : '';
+
+	// 개행이 포함된 텍스트가 저장된 경우에도 한 줄 공지로 정리
+	$clean_text = trim((string)preg_replace('/\s+/', ' ', $raw_text));
+	if ($clean_text === '')
+	{
+		continue;
+	}
+
+	$items[] = array(
+		'badge' => $slot_badge,
+		'text' => $clean_text,
+		'url' => $slot_url,
+	);
+	$hash_parts[] = $slot_badge . '|' . $clean_text . '|' . $slot_url;
+}
+
+if (empty($items))
+{
+	return;
+}
+
 $notice_bar_rendered = true;
 
 // 정적 CSS / JS 로드
 Context::loadFile(array('./addons/notice_bar/css/notice.css', '', '', null), true);
 Context::loadFile(array('./addons/notice_bar/js/notice.js', 'body', '', null), true);
 
-$badge_text = (isset($addon_info->badge_text) && trim((string)$addon_info->badge_text) !== '')
-	? trim((string)$addon_info->badge_text)
-	: 'NOTICE';
-$notice_url = isset($addon_info->notice_url) ? trim((string)$addon_info->notice_url) : '';
 $open_new_tab = (isset($addon_info->open_new_tab) && $addon_info->open_new_tab === 'Y');
+
 $dismiss_mode = !empty($addon_info->dismiss_mode) ? (string)$addon_info->dismiss_mode : 'session';
 if (!in_array($dismiss_mode, array('session', 'day', 'none'), true))
 {
 	$dismiss_mode = 'session';
 }
 
-$notice_id = substr(md5($badge_text . '|' . $notice_text . '|' . $notice_url), 0, 10);
+$marquee_mode = !empty($addon_info->marquee_mode) ? (string)$addon_info->marquee_mode : 'auto';
+if (!in_array($marquee_mode, array('auto', 'always', 'off'), true))
+{
+	$marquee_mode = 'auto';
+}
+
+$marquee_speed = !empty($addon_info->marquee_speed) ? (string)$addon_info->marquee_speed : 'normal';
+if (!in_array($marquee_speed, array('slow', 'normal', 'fast'), true))
+{
+	$marquee_speed = 'normal';
+}
+
+$rotation_interval = isset($addon_info->rotation_interval) ? (int)$addon_info->rotation_interval : 5;
+if (!in_array($rotation_interval, array(3, 5, 8, 12), true))
+{
+	$rotation_interval = 5;
+}
+
+$rotation_effect = !empty($addon_info->rotation_effect) ? (string)$addon_info->rotation_effect : 'slide';
+if (!in_array($rotation_effect, array('slide', 'fade'), true))
+{
+	$rotation_effect = 'slide';
+}
+
+$notice_id = substr(md5(implode("\n", $hash_parts)), 0, 10);
 
 // 사용자 지정 HEX 색상이 있는 경우 자동 파스텔 틴트 계산
 $inline_style = '';
@@ -94,18 +174,46 @@ if (strlen($raw_hex) === 6 && ctype_xdigit($raw_hex))
 	);
 }
 
-$safe_badge = htmlspecialchars($badge_text, ENT_QUOTES, 'UTF-8');
-$safe_text = htmlspecialchars($notice_text, ENT_QUOTES, 'UTF-8');
+$target_attr = $open_new_tab ? ' target="_blank" rel="noopener noreferrer"' : '';
+$item_count = count($items);
+$items_html = '';
 
-if ($notice_url !== '')
+foreach ($items as $idx => $item)
 {
-	$safe_url = htmlspecialchars($notice_url, ENT_QUOTES, 'UTF-8');
-	$target_attr = $open_new_tab ? ' target="_blank" rel="noopener noreferrer"' : '';
-	$content_html = '<a href="' . $safe_url . '" class="nb-link"' . $target_attr . '>' . $safe_text . '</a>';
+	$safe_badge = htmlspecialchars($item['badge'], ENT_QUOTES, 'UTF-8');
+	$safe_text = htmlspecialchars($item['text'], ENT_QUOTES, 'UTF-8');
+
+	if ($item['url'] !== '')
+	{
+		$safe_url = htmlspecialchars($item['url'], ENT_QUOTES, 'UTF-8');
+		$msg_html = '<a href="' . $safe_url . '" class="nb-link"' . $target_attr . '>' . $safe_text . '</a>';
+	}
+	else
+	{
+		$msg_html = '<span class="nb-text">' . $safe_text . '</span>';
+	}
+
+	$active_class = ($idx === 0) ? ' is-active' : '';
+	$aria_hidden = ($idx === 0) ? 'false' : 'true';
+
+	$items_html .= '<div class="nb-item' . $active_class . '" data-nb-index="' . $idx . '" aria-hidden="' . $aria_hidden . '">'
+		. '<span class="nb-badge">' . $safe_badge . '</span>'
+		. '<div class="nb-viewport"><div class="nb-track">' . $msg_html . '</div></div>'
+		. '</div>';
 }
-else
+
+$controls_html = '';
+if ($item_count > 1)
 {
-	$content_html = '<span class="nb-text">' . $safe_text . '</span>';
+	$controls_html = '<div class="nb-controls">'
+		. '<button type="button" class="nb-nav-btn nb-prev" data-nb-dir="prev" aria-label="이전 공지">'
+		. '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>'
+		. '</button>'
+		. '<button type="button" class="nb-counter" id="nbCounter" data-nb-dir="next" aria-label="다음 공지로 넘기기">1/' . $item_count . '</button>'
+		. '<button type="button" class="nb-nav-btn nb-next" data-nb-dir="next" aria-label="다음 공지">'
+		. '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>'
+		. '</button>'
+		. '</div>';
 }
 
 $close_html = '';
@@ -118,15 +226,22 @@ if ($dismiss_mode !== 'none')
 }
 
 $has_custom_color = ($inline_style !== '') ? 'Y' : 'N';
-$bar_html = '<div class="nb-bar" id="nbNoticeBar" role="region" aria-label="사이트 공지"'
+$bar_classes = 'nb-bar nb-effect-' . $rotation_effect
+	. ($item_count > 1 ? ' has-multi' : '')
+	. ($dismiss_mode === 'none' ? ' no-close' : '');
+
+$bar_html = '<div class="' . $bar_classes . '" id="nbNoticeBar" role="region" aria-label="사이트 공지"'
 	. ' data-notice-id="' . $notice_id . '"'
 	. ' data-dismiss-mode="' . $dismiss_mode . '"'
 	. ' data-custom-color="' . $has_custom_color . '"'
+	. ' data-marquee-mode="' . $marquee_mode . '"'
+	. ' data-marquee-speed="' . $marquee_speed . '"'
+	. ' data-rotation-interval="' . $rotation_interval . '"'
+	. ' data-notice-count="' . $item_count . '"'
 	. $inline_style . '>'
 	. '<div class="nb-inner">'
-	. '<span class="nb-badge">' . $safe_badge . '</span>'
-	. $content_html
-	. $close_html
+	. '<div class="nb-stage" aria-live="polite">' . $items_html . '</div>'
+	. '<div class="nb-actions">' . $controls_html . $close_html . '</div>'
 	. '</div></div>';
 
 Context::addBodyHeader($bar_html);

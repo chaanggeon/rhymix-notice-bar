@@ -2,10 +2,10 @@
 <addon version="0.2">
 	<title xml:lang="ko">상단 공지바 (Notice Bar)</title>
 	<title xml:lang="en">Top Notice Bar</title>
-	<description xml:lang="ko">사이트 최상단에 부드러운 파스텔 톤의 한줄 공지바를 표시하는 범용 Rhymix 애드온입니다. 닫기 유지(세션/24시간), 노출 대상(전체/비로그인/회원), HEX 색상 지정 및 라이트·다크 모드를 지원합니다.</description>
-	<description xml:lang="en">A standalone pastel top notice bar addon for Rhymix with dismiss memory, audience targeting, custom HEX color, and light/dark mode support.</description>
-	<version>1.0.0</version>
-	<date>2026-12-17</date>
+	<description xml:lang="ko">사이트 최상단에 부드러운 파스텔 톤의 한줄 공지바를 표시하는 범용 Rhymix 애드온입니다. 최대 5개 공지의 개별 배지·문구·링크 로테이션, 모바일 자동 전광판(흐름) 효과, 닫기 유지(세션/24시간), 노출 대상 분기, 커스텀 HEX 색상 및 라이트·다크 모드를 지원합니다.</description>
+	<description xml:lang="en">A standalone pastel top notice bar addon for Rhymix featuring up to 5 rotating notices with individual badges and links, auto-marquee for overflowing text, dismiss memory, audience targeting, custom HEX colors, and light/dark mode.</description>
+	<version>1.1.0</version>
+	<date>2026-12-18</date>
 	<homepage>https://github.com/chaanggeon/rhymix-notice-bar</homepage>
 	<license link="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html">GPLv2</license>
 	<author email_address="" link="https://github.com/chaanggeon/rhymix-notice-bar">
@@ -13,25 +13,130 @@
 		<name xml:lang="en">chaanggeon</name>
 	</author>
 	<extra_vars>
+		<!-- 공지 1 (필수 · 기존 v1.0 설정 키 호환) -->
 		<var name="badge_text" type="text">
-			<title xml:lang="ko">공지 배지 텍스트</title>
-			<description xml:lang="ko">공지 문구 왼쪽에 표시되는 알약형 배지입니다. (기본: NOTICE · 예: 공지, EVENT, NEW)</description>
+			<title xml:lang="ko">[공지 1] 배지 텍스트</title>
+			<description xml:lang="ko">공지 1 왼쪽에 표시되는 알약형 배지입니다. (기본: NOTICE · 예: 공지, EVENT, NEW)</description>
 		</var>
 		<var name="notice_text" type="text">
-			<title xml:lang="ko">공지 내용</title>
-			<description xml:lang="ko">상단 공지바에 표시할 한줄 문구를 입력하세요. 비워두면 공지바가 표시되지 않습니다.</description>
+			<title xml:lang="ko">[공지 1] 공지 내용</title>
+			<description xml:lang="ko">첫 번째 공지 문구를 입력하세요. 2개 이상 입력하면 자동으로 로테이션 노출됩니다.</description>
 		</var>
 		<var name="notice_url" type="text">
-			<title xml:lang="ko">클릭 이동 링크 (선택)</title>
-			<description xml:lang="ko">URL을 입력하면 공지 문구 클릭 시 해당 주소로 이동합니다.</description>
+			<title xml:lang="ko">[공지 1] 클릭 이동 링크 (선택)</title>
+			<description xml:lang="ko">공지 1 클릭 시 이동할 URL입니다.</description>
 		</var>
+
+		<!-- 공지 2 (선택) -->
+		<var name="badge_text_2" type="text">
+			<title xml:lang="ko">[공지 2] 배지 텍스트 (선택)</title>
+			<description xml:lang="ko">비워두면 공지 1의 배지 텍스트를 사용합니다.</description>
+		</var>
+		<var name="notice_text_2" type="text">
+			<title xml:lang="ko">[공지 2] 공지 내용 (선택)</title>
+			<description xml:lang="ko">두 번째 로테이션 공지 문구입니다. 비워두면 사용하지 않습니다.</description>
+		</var>
+		<var name="notice_url_2" type="text">
+			<title xml:lang="ko">[공지 2] 클릭 이동 링크 (선택)</title>
+		</var>
+
+		<!-- 공지 3 (선택) -->
+		<var name="badge_text_3" type="text">
+			<title xml:lang="ko">[공지 3] 배지 텍스트 (선택)</title>
+			<description xml:lang="ko">비워두면 공지 1의 배지 텍스트를 사용합니다.</description>
+		</var>
+		<var name="notice_text_3" type="text">
+			<title xml:lang="ko">[공지 3] 공지 내용 (선택)</title>
+			<description xml:lang="ko">세 번째 로테이션 공지 문구입니다. 비워두면 사용하지 않습니다.</description>
+		</var>
+		<var name="notice_url_3" type="text">
+			<title xml:lang="ko">[공지 3] 클릭 이동 링크 (선택)</title>
+		</var>
+
+		<!-- 공지 4 (선택) -->
+		<var name="badge_text_4" type="text">
+			<title xml:lang="ko">[공지 4] 배지 텍스트 (선택)</title>
+			<description xml:lang="ko">비워두면 공지 1의 배지 텍스트를 사용합니다.</description>
+		</var>
+		<var name="notice_text_4" type="text">
+			<title xml:lang="ko">[공지 4] 공지 내용 (선택)</title>
+			<description xml:lang="ko">네 번째 로테이션 공지 문구입니다. 비워두면 사용하지 않습니다.</description>
+		</var>
+		<var name="notice_url_4" type="text">
+			<title xml:lang="ko">[공지 4] 클릭 이동 링크 (선택)</title>
+		</var>
+
+		<!-- 공지 5 (선택) -->
+		<var name="badge_text_5" type="text">
+			<title xml:lang="ko">[공지 5] 배지 텍스트 (선택)</title>
+			<description xml:lang="ko">비워두면 공지 1의 배지 텍스트를 사용합니다.</description>
+		</var>
+		<var name="notice_text_5" type="text">
+			<title xml:lang="ko">[공지 5] 공지 내용 (선택)</title>
+			<description xml:lang="ko">다섯 번째 로테이션 공지 문구입니다. 비워두면 사용하지 않습니다.</description>
+		</var>
+		<var name="notice_url_5" type="text">
+			<title xml:lang="ko">[공지 5] 클릭 이동 링크 (선택)</title>
+		</var>
+
+		<!-- 공통 동작 및 스타일 설정 -->
 		<var name="open_new_tab" type="select">
-			<title xml:lang="ko">새 창으로 열기</title>
+			<title xml:lang="ko">링크 새 창으로 열기</title>
 			<options value="N">
 				<title xml:lang="ko">현재 창에서 이동 (기본)</title>
 			</options>
 			<options value="Y">
 				<title xml:lang="ko">새 탭에서 열기</title>
+			</options>
+		</var>
+		<var name="marquee_mode" type="select">
+			<title xml:lang="ko">전광판(텍스트 흐름) 동작</title>
+			<description xml:lang="ko">모바일 등 좁은 화면에서 공지 문구가 잘릴 때 전광판처럼 흘러가며 전체 내용을 보여줍니다.</description>
+			<options value="auto">
+				<title xml:lang="ko">잘릴 때만 자동 전광판 흐름 (기본 · 권장)</title>
+			</options>
+			<options value="always">
+				<title xml:lang="ko">항상 전광판 흐름</title>
+			</options>
+			<options value="off">
+				<title xml:lang="ko">사용 안 함 (말줄임표 유지)</title>
+			</options>
+		</var>
+		<var name="marquee_speed" type="select">
+			<title xml:lang="ko">전광판 흐름 속도</title>
+			<options value="normal">
+				<title xml:lang="ko">보통 (기본)</title>
+			</options>
+			<options value="slow">
+				<title xml:lang="ko">천천히</title>
+			</options>
+			<options value="fast">
+				<title xml:lang="ko">빠르게</title>
+			</options>
+		</var>
+		<var name="rotation_interval" type="select">
+			<title xml:lang="ko">로테이션 전환 간격 (2개 이상 등록 시)</title>
+			<description xml:lang="ko">문구가 길어 전광판이 흐르는 중에는 끝까지 읽을 수 있도록 흐름 완료 후 다음 공지로 넘어갑니다.</description>
+			<options value="5">
+				<title xml:lang="ko">5초 (기본)</title>
+			</options>
+			<options value="3">
+				<title xml:lang="ko">3초</title>
+			</options>
+			<options value="8">
+				<title xml:lang="ko">8초</title>
+			</options>
+			<options value="12">
+				<title xml:lang="ko">12초</title>
+			</options>
+		</var>
+		<var name="rotation_effect" type="select">
+			<title xml:lang="ko">로테이션 전환 효과</title>
+			<options value="slide">
+				<title xml:lang="ko">위로 부드럽게 슬라이드 (기본)</title>
+			</options>
+			<options value="fade">
+				<title xml:lang="ko">부드럽게 페이드</title>
 			</options>
 		</var>
 		<var name="accent_color" type="text">

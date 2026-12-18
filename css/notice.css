@@ -1,7 +1,7 @@
 @charset "utf-8";
 /* ==========================================================================
-   Notice Bar Addon for Rhymix
-   Inherits Bubbly Layout tokens (--bb-*) with standalone pastel fallbacks
+   Notice Bar Addon v1.1 for Rhymix
+   Auto-Marquee (Ticker) · Multi-Notice Rotation · Pastel Light/Dark Mode
    ========================================================================== */
 
 .nb-bar,
@@ -16,6 +16,7 @@
 	--nb-muted: var(--bb-text-muted, #67647d);
 	--nb-border: var(--bb-border, rgba(45, 42, 68, 0.08));
 	--nb-hover-bg: var(--bb-surface-hover, rgba(45, 42, 68, 0.08));
+	--nb-pill-bg: rgba(45, 42, 68, 0.06);
 	--nb-bg: linear-gradient(90deg, var(--bb-accent-soft, #fff0ed) 0%, #f5f0ff 100%);
 	--nb-bg-dark: linear-gradient(90deg, rgba(255, 140, 125, 0.16) 0%, rgba(167, 139, 250, 0.16) 100%);
 	--nb-ease: var(--bb-ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
@@ -29,12 +30,14 @@
 	font-size: 13.5px;
 	line-height: 1.45;
 	color: var(--nb-text-color);
+	overflow: hidden;
 }
 
 html[data-bubbly-theme="dark"] .nb-bar {
 	background: var(--nb-bg-dark);
 	color: var(--bb-text, #f1eff9);
 	border-bottom-color: var(--bb-border, rgba(235, 232, 255, 0.09));
+	--nb-pill-bg: rgba(255, 255, 255, 0.1);
 }
 
 .nb-bar[hidden] {
@@ -44,12 +47,55 @@ html[data-bubbly-theme="dark"] .nb-bar {
 .nb-inner {
 	max-width: var(--bb-max-w, 1120px);
 	margin: 0 auto;
-	padding: 9px 44px 9px 20px;
+	padding: 8px 16px 8px 20px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	position: relative;
+}
+
+/* ==========================================================================
+   Notice Stage & Multi-Notice Rotation
+   ========================================================================== */
+
+.nb-stage {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 24px;
+	display: grid;
+	align-items: center;
+}
+
+.nb-item {
+	grid-area: 1 / 1;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 10px;
-	position: relative;
+	min-width: 0;
+	width: 100%;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
+}
+
+.nb-effect-slide .nb-item {
+	transform: translateY(10px);
+}
+
+.nb-effect-slide .nb-item.is-leaving {
+	transform: translateY(-10px);
+}
+
+.nb-item.is-active {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transform: translateY(0);
+	z-index: 2;
 }
 
 .nb-badge {
@@ -64,16 +110,53 @@ html[data-bubbly-theme="dark"] .nb-bar {
 	font-weight: 700;
 	letter-spacing: 0.03em;
 	flex-shrink: 0;
+	white-space: nowrap;
+}
+
+/* ==========================================================================
+   Viewport & Auto-Marquee (전광판)
+   ========================================================================== */
+
+.nb-viewport {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	position: relative;
+}
+
+.nb-viewport.is-marquee {
+	flex: 1 1 auto;
+	-webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+	mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+}
+
+.nb-track {
+	display: inline-flex;
+	align-items: center;
+	white-space: nowrap;
+	will-change: transform;
 }
 
 .nb-link,
 .nb-text {
+	display: inline-block;
 	color: inherit;
 	font-weight: 600;
 	text-decoration: none;
+	white-space: nowrap;
+}
+
+/* Marquee 비활성(off 또는 넘치지 않을 때)일 때 안전 말줄임표 */
+.nb-viewport:not(.is-marquee) .nb-track {
+	max-width: 100%;
+}
+
+.nb-viewport:not(.is-marquee) .nb-link,
+.nb-viewport:not(.is-marquee) .nb-text {
+	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .nb-link:hover {
@@ -82,11 +165,109 @@ html[data-bubbly-theme="dark"] .nb-bar {
 	text-underline-offset: 3px;
 }
 
+.nb-marquee-clone {
+	padding-left: var(--nb-marquee-gap, 48px);
+}
+
+/* 1) 무한 전광판 흐름 (단일 공지 오버플로우 / 항상 흐름 모드) */
+@keyframes nbMarqueeLoop {
+	0% {
+		transform: translate3d(0, 0, 0);
+	}
+	100% {
+		transform: translate3d(var(--nb-loop-dist, -50%), 0, 0);
+	}
+}
+
+.nb-viewport.is-marquee-loop .nb-track {
+	animation: nbMarqueeLoop var(--nb-marquee-dur, 10s) linear infinite;
+	animation-delay: 0.9s;
+}
+
+/* 2) 편도 완독 전광판 흐름 (다중 로테이션 중 긴 문구 끝까지 노출 후 다음 공지 전환) */
+@keyframes nbMarqueePan {
+	0%, 12% {
+		transform: translate3d(0, 0, 0);
+	}
+	86%, 100% {
+		transform: translate3d(var(--nb-pan-dist, 0px), 0, 0);
+	}
+}
+
+.nb-viewport.is-marquee-pan .nb-track {
+	animation: nbMarqueePan var(--nb-marquee-dur, 6s) linear 1 forwards;
+}
+
+/* 마우스 호버 / 포커스 / 터치 홀드 시 전광판 일시정지 */
+.nb-bar.is-paused .nb-track {
+	animation-play-state: paused;
+}
+
+@media (hover: hover) {
+	.nb-bar:hover .nb-track {
+		animation-play-state: paused;
+	}
+}
+
+/* ==========================================================================
+   Right Actions (Rotation Controls + Close Button)
+   ========================================================================== */
+
+.nb-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+
+.nb-controls {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px 4px;
+	border-radius: 999px;
+	background: var(--nb-pill-bg);
+}
+
+.nb-nav-btn {
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--nb-muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease, transform 0.25s var(--nb-ease);
+}
+
+.nb-nav-btn:hover {
+	background: var(--nb-hover-bg);
+	color: var(--nb-accent);
+	transform: scale(1.1);
+}
+
+.nb-counter {
+	border: 0;
+	background: transparent;
+	padding: 0 5px;
+	font-family: inherit;
+	font-size: 11px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--nb-muted);
+	cursor: pointer;
+	line-height: 22px;
+}
+
+.nb-counter:hover {
+	color: var(--nb-accent);
+}
+
 .nb-close {
-	position: absolute;
-	right: 14px;
-	top: 50%;
-	transform: translateY(-50%);
 	width: 28px;
 	height: 28px;
 	padding: 0;
@@ -98,6 +279,7 @@ html[data-bubbly-theme="dark"] .nb-bar {
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
+	flex-shrink: 0;
 	transition:
 		background-color 0.16s ease,
 		color 0.16s ease,
@@ -107,21 +289,54 @@ html[data-bubbly-theme="dark"] .nb-bar {
 .nb-close:hover {
 	background: var(--nb-hover-bg);
 	color: var(--nb-accent);
-	transform: translateY(-50%) scale(1.14);
+	transform: scale(1.14);
 }
 
 .nb-close:active {
-	transform: translateY(-50%) scale(0.9);
+	transform: scale(0.9);
 }
 
-@media (max-width: 560px) {
+/* ==========================================================================
+   Responsive & Reduced Motion
+   ========================================================================== */
+
+@media (max-width: 768px) {
 	.nb-inner {
-		justify-content: flex-start;
-		padding: 8px 40px 8px 12px;
+		padding: 8px 10px 8px 12px;
+		gap: 8px;
 		font-size: 13px;
 	}
 
-	.nb-close {
-		right: 8px;
+	.nb-item {
+		justify-content: flex-start;
+		gap: 8px;
+	}
+}
+
+@media (max-width: 480px) {
+	.nb-nav-btn {
+		display: none;
+	}
+
+	.nb-controls {
+		padding: 1px 4px;
+	}
+
+	.nb-counter {
+		font-size: 10.5px;
+		padding: 0 4px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nb-item {
+		transition: none;
+	}
+	.nb-viewport.is-marquee-loop .nb-track,
+	.nb-viewport.is-marquee-pan .nb-track {
+		animation: none !important;
+	}
+	.nb-marquee-clone {
+		display: none !important;
 	}
 }
