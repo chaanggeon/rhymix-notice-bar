@@ -4,8 +4,8 @@
 	<title xml:lang="en">Top Notice Bar</title>
 	<description xml:lang="ko">사이트 최상단에 부드러운 파스텔 톤의 한줄 공지바를 표시하는 범용 Rhymix 애드온입니다. 최대 5개 공지의 개별 배지·문구·링크 로테이션, 모바일 자동 전광판(흐름) 효과, 닫기 유지(세션/24시간), 노출 대상 분기, 커스텀 HEX 색상 및 라이트·다크 모드를 지원합니다.</description>
 	<description xml:lang="en">A standalone pastel top notice bar addon for Rhymix featuring up to 5 rotating notices with individual badges and links, auto-marquee for overflowing text, dismiss memory, audience targeting, custom HEX colors, and light/dark mode.</description>
-	<version>1.1.0</version>
-	<date>2026-12-18</date>
+	<version>1.1.1</version>
+	<date>2026-12-24</date>
 	<homepage>https://github.com/chaanggeon/rhymix-notice-bar</homepage>
 	<license link="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html">GPLv2</license>
 	<author email_address="" link="https://github.com/chaanggeon/rhymix-notice-bar">

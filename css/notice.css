@@ -165,23 +165,22 @@ html[data-bubbly-theme="dark"] .nb-bar {
 	text-underline-offset: 3px;
 }
 
-.nb-marquee-clone {
-	padding-left: var(--nb-marquee-gap, 48px);
-}
-
-/* 1) 무한 전광판 흐름 (단일 공지 오버플로우 / 항상 흐름 모드) */
-@keyframes nbMarqueeLoop {
+/* 1) 단일 문구 티커 전광판 흐름 ('항상 전광판 흐름' 모드 — 복제 없이 0px에서 시작해 연속 흐름) */
+@keyframes nbMarqueeTicker {
 	0% {
-		transform: translate3d(0, 0, 0);
+		transform: translate3d(var(--nb-ticker-start, 100%), 0, 0);
 	}
 	100% {
-		transform: translate3d(var(--nb-loop-dist, -50%), 0, 0);
+		transform: translate3d(var(--nb-ticker-end, -100%), 0, 0);
 	}
 }
 
-.nb-viewport.is-marquee-loop .nb-track {
-	animation: nbMarqueeLoop var(--nb-marquee-dur, 10s) linear infinite;
-	animation-delay: 0.9s;
+.nb-viewport.is-marquee-ticker .nb-track {
+	animation-name: nbMarqueeTicker;
+	animation-duration: var(--nb-marquee-dur, 12s);
+	animation-timing-function: linear;
+	animation-delay: var(--nb-marquee-delay, 0s);
+	animation-iteration-count: infinite;
 }
 
 /* 2) 편도 완독 전광판 흐름 (다중 로테이션 중 긴 문구 끝까지 노출 후 다음 공지 전환) */
@@ -196,6 +195,34 @@ html[data-bubbly-theme="dark"] .nb-bar {
 
 .nb-viewport.is-marquee-pan .nb-track {
 	animation: nbMarqueePan var(--nb-marquee-dur, 6s) linear 1 forwards;
+}
+
+/* 3) 단일 공지 넘침 반복 흐름 (복제 없이 완독 후 페이드 리셋하여 재시작) */
+@keyframes nbMarqueePanLoop {
+	0%, 10% {
+		transform: translate3d(0, 0, 0);
+		opacity: 1;
+	}
+	78%, 90% {
+		transform: translate3d(var(--nb-pan-dist, 0px), 0, 0);
+		opacity: 1;
+	}
+	94% {
+		transform: translate3d(var(--nb-pan-dist, 0px), 0, 0);
+		opacity: 0;
+	}
+	95% {
+		transform: translate3d(0, 0, 0);
+		opacity: 0;
+	}
+	100% {
+		transform: translate3d(0, 0, 0);
+		opacity: 1;
+	}
+}
+
+.nb-viewport.is-marquee-pan-loop .nb-track {
+	animation: nbMarqueePanLoop var(--nb-marquee-dur, 8s) linear infinite;
 }
 
 /* 마우스 호버 / 포커스 / 터치 홀드 시 전광판 일시정지 */
@@ -332,11 +359,9 @@ html[data-bubbly-theme="dark"] .nb-bar {
 	.nb-item {
 		transition: none;
 	}
-	.nb-viewport.is-marquee-loop .nb-track,
-	.nb-viewport.is-marquee-pan .nb-track {
+	.nb-viewport.is-marquee .nb-track {
 		animation: none !important;
-	}
-	.nb-marquee-clone {
-		display: none !important;
+		transform: none !important;
+		opacity: 1 !important;
 	}
 }
