@@ -356,12 +356,8 @@ html[data-bubbly-theme="dark"] .nb-bar {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	/* 모바일 동작 줄이기 설정 시에도 공지 문구 완독용 전광판 흐름은 유지하고 전환 효과만 축소 */
 	.nb-item {
 		transition: none;
-	}
-	.nb-viewport.is-marquee .nb-track {
-		animation: none !important;
-		transform: none !important;
-		opacity: 1 !important;
 	}
 }

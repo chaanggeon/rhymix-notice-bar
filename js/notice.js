@@ -69,6 +69,210 @@
 	}
 
 	/* ======================================================================
+	   2.5. Fixed / Absolute Top Header Overlap Protection
+	   ====================================================================== */
+	var trackedHeaders = [];
+	var headersScannedFull = false;
+	var barAnchorTop = 0;
+	var barAnchorKnown = false;
+	var lastBarHeight = null;
+	var lastBarOffset = null;
+	var scrollRaf = null;
+	var HEADER_TAGS = { HEADER: true, NAV: true, DIV: true, SECTION: true };
+
+	function getScrollY() {
+		if (typeof window.pageYOffset === 'number') return window.pageYOffset;
+		if (typeof window.scrollY === 'number') return window.scrollY;
+		if (document.documentElement && typeof document.documentElement.scrollTop === 'number') {
+			return document.documentElement.scrollTop;
+		}
+		return 0;
+	}
+
+	function restoreEntryTop(entry) {
+		if (!entry || !entry.el || !entry.el.style) return;
+		if (entry.origInlineTop) {
+			entry.el.style.setProperty('top', entry.origInlineTop, entry.origInlineTopPriority || '');
+		} else {
+			entry.el.style.removeProperty('top');
+		}
+	}
+
+	function restoreHeaderOffsets() {
+		for (var i = 0; i < trackedHeaders.length; i++) {
+			restoreEntryTop(trackedHeaders[i]);
+		}
+		trackedHeaders = [];
+		headersScannedFull = false;
+		barAnchorTop = 0;
+		barAnchorKnown = false;
+		if (bar.hidden && document.documentElement && document.documentElement.style && document.documentElement.style.removeProperty) {
+			document.documentElement.style.removeProperty('--nb-bar-height');
+			document.documentElement.style.removeProperty('--nb-bar-offset');
+			lastBarHeight = null;
+			lastBarOffset = null;
+		}
+	}
+
+	function hasTrackedAncestor(el) {
+		for (var i = 0; i < trackedHeaders.length; i++) {
+			var tracked = trackedHeaders[i].el;
+			if (tracked === el || (tracked && typeof tracked.contains === 'function' && tracked.contains(el))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	function discoverOverlappingHeaders(barRect, barHeight) {
+		if (!document.body || typeof document.body.getElementsByTagName !== 'function') return;
+		if (barHeight <= 0) return;
+
+		var viewportW = window.innerWidth || (document.documentElement ? document.documentElement.clientWidth : 0) || 0;
+		var minWidth = viewportW > 0 ? viewportW * 0.5 : 240;
+		var scrollY = Math.max(0, getScrollY());
+		// 공지바의 문서 최상단 기준 수직 영역 (스크롤 위치·완전 노출 여부와 무관하게 일정)
+		var barDocTop = barRect.top + scrollY;
+		var barDocBottom = barDocTop + barHeight;
+		var minBandTop = Math.min(barRect.top, barDocTop);
+		var maxBandBottom = Math.max(barRect.bottom, barDocBottom);
+		var nodes = document.body.getElementsByTagName('*');
+
+		for (var i = 0; i < nodes.length; i++) {
+			var el = nodes[i];
+			if (!el || !el.tagName || !HEADER_TAGS[el.tagName.toUpperCase()]) continue;
+			if (el === bar || (typeof bar.contains === 'function' && bar.contains(el))) continue;
+			if (hasTrackedAncestor(el)) continue;
+			if (typeof el.getBoundingClientRect !== 'function') continue;
+
+			var rect = el.getBoundingClientRect();
+			if (rect.width < minWidth) continue;
+			if (rect.height < 24 || rect.height > 220) continue;
+			if (rect.top >= maxBandBottom || rect.bottom <= minBandTop + 1) continue;
+
+			var cs = window.getComputedStyle(el);
+			if (!cs) continue;
+			if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') continue;
+			if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+			if (cs.top === 'auto' && cs.bottom !== 'auto') continue;
+
+			if (cs.position === 'fixed') {
+				// 고정 헤더는 뷰포트 좌표 그대로 문서 최상단 기준 공지바 영역([barDocTop, barDocBottom])과 겹치는지 판정
+				if (rect.top >= barDocBottom || rect.bottom <= barDocTop + 1) continue;
+			} else {
+				// 절대 위치 헤더는 문서 좌표([rect.top + scrollY, rect.bottom + scrollY])로 공지바 영역과 겹치는지 판정
+				var absDocTop = rect.top + scrollY;
+				var absDocBottom = rect.bottom + scrollY;
+				if (absDocTop >= barDocBottom || absDocBottom <= barDocTop + 1) continue;
+				var op = el.offsetParent;
+				if (op && op !== document.body && op !== document.documentElement) {
+					if (typeof op.getBoundingClientRect !== 'function') continue;
+					if (op.getBoundingClientRect().top + scrollY > barDocTop + 4) continue;
+				}
+			}
+
+			var baseTopPx = parseFloat(cs.top);
+			if (isNaN(baseTopPx)) baseTopPx = Math.max(0, Math.round(rect.top));
+
+			trackedHeaders.push({
+				el: el,
+				position: cs.position,
+				baseTopPx: baseTopPx,
+				origInlineTop: el.style && el.style.getPropertyValue ? el.style.getPropertyValue('top') : '',
+				origInlineTopPriority: el.style && el.style.getPropertyPriority ? el.style.getPropertyPriority('top') : ''
+			});
+		}
+	}
+
+	function applyHeaderOffsets(barRect, barHeight) {
+		// 상단 여백(barAnchorTop)을 제외한 순수 공지바 가시 높이만 0~barHeight 범위로 제한해 보정
+		var shiftPx = Math.max(0, Math.min(barHeight, Math.round(barRect.bottom - barAnchorTop)));
+
+		if (document.documentElement && document.documentElement.style && document.documentElement.style.setProperty) {
+			if (barHeight !== lastBarHeight) {
+				document.documentElement.style.setProperty('--nb-bar-height', barHeight + 'px');
+				lastBarHeight = barHeight;
+			}
+			if (shiftPx !== lastBarOffset) {
+				document.documentElement.style.setProperty('--nb-bar-offset', shiftPx + 'px');
+				lastBarOffset = shiftPx;
+			}
+		}
+
+		for (var i = 0; i < trackedHeaders.length; i++) {
+			var entry = trackedHeaders[i];
+			if (entry.position === 'fixed') {
+				if (shiftPx > 0) {
+					entry.el.style.setProperty('top', (entry.baseTopPx + shiftPx) + 'px', 'important');
+				} else {
+					restoreEntryTop(entry);
+				}
+			} else if (entry.position === 'absolute') {
+				if (barHeight > 0) {
+					entry.el.style.setProperty('top', (entry.baseTopPx + barHeight) + 'px', 'important');
+				} else {
+					restoreEntryTop(entry);
+				}
+			}
+		}
+	}
+
+	function syncHeaderOffsets(forceRescan) {
+		if (bar.hidden) {
+			restoreHeaderOffsets();
+			return;
+		}
+		if (!document.body || !window.getComputedStyle || typeof bar.getBoundingClientRect !== 'function') {
+			return;
+		}
+		if (forceRescan) {
+			restoreHeaderOffsets();
+		}
+		var barRect = bar.getBoundingClientRect();
+		var barHeight = Math.max(0, Math.round(barRect.height || bar.offsetHeight || 0));
+		var scrollY = Math.max(0, getScrollY());
+		var docTop = barRect.top + scrollY;
+		if (!barAnchorKnown || scrollY > 0 || docTop >= 0) {
+			barAnchorTop = Math.max(0, Math.round(docTop));
+			barAnchorKnown = true;
+		}
+		var isAtDocumentTop = barHeight > 0 && barRect.top >= -1 && barRect.bottom >= barHeight - 1 && scrollY <= 1;
+
+		if (!headersScannedFull && barRect.bottom > 0 && barHeight > 0) {
+			discoverOverlappingHeaders(barRect, barHeight);
+			if (isAtDocumentTop) {
+				headersScannedFull = true;
+			}
+		}
+		applyHeaderOffsets(barRect, barHeight);
+	}
+
+	syncHeaderOffsets(false);
+	window.addEventListener('scroll', function () {
+		if (bar.hidden) return;
+		if (scrollRaf !== null) return;
+		var run = function () {
+			scrollRaf = null;
+			if (bar.hidden) return;
+			if (headersScannedFull && !trackedHeaders.length && lastBarOffset === 0) {
+				var quickRect = typeof bar.getBoundingClientRect === 'function' ? bar.getBoundingClientRect() : null;
+				if (!quickRect || quickRect.bottom <= barAnchorTop) return;
+			}
+			syncHeaderOffsets(false);
+		};
+		if (typeof window.requestAnimationFrame === 'function') {
+			scrollRaf = window.requestAnimationFrame(run);
+		} else {
+			run();
+		}
+	}, { passive: true });
+	window.addEventListener('load', function () {
+		if (!bar.hidden && (!headersScannedFull || !trackedHeaders.length)) {
+			syncHeaderOffsets(true);
+		}
+	});
+
+	/* ======================================================================
 	   3. Auto-Marquee (전광판) & Multi-Notice Rotation
 	   ====================================================================== */
 	var pxPerSec = marqueeSpeed === 'slow' ? 28 : marqueeSpeed === 'fast' ? 68 : 45;
@@ -87,7 +291,6 @@
 		touch: false
 	};
 	var isPaused = false;
-	var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	function resetItemMarquee(item) {
 		if (!item) return;
@@ -124,7 +327,7 @@
 	 */
 	function setupItemMarquee(item, isAutoTransition) {
 		var baseWaitMs = rotationSec * 1000;
-		if (!item || marqueeMode === 'off' || reducedMotion) {
+		if (!item || marqueeMode === 'off') {
 			resetItemMarquee(item);
 			return baseWaitMs;
 		}
@@ -325,9 +528,12 @@
 
 		if (document.fonts && document.fonts.ready) {
 			document.fonts.ready.then(function () {
-				if (!bar.hidden && items[currentIndex]) {
-					var updatedWait = setupItemMarquee(items[currentIndex]);
-					scheduleNext(updatedWait);
+				if (!bar.hidden) {
+					syncHeaderOffsets(false);
+					if (items[currentIndex]) {
+						var updatedWait = setupItemMarquee(items[currentIndex]);
+						scheduleNext(updatedWait);
+					}
 				}
 			});
 		}
@@ -412,15 +618,18 @@
 		setPauseReason('touch', false);
 	}, { passive: true });
 
-	// 뷰포트 크기 변경 시(모바일 회전 등) 전광판 재측정
+	// 뷰포트 크기 변경 시(모바일 회전 등) 전광판 재측정 및 고정 헤더 오프셋 재계산
 	var resizeTimer = null;
 	window.addEventListener('resize', function () {
 		if (resizeTimer !== null) window.clearTimeout(resizeTimer);
 		resizeTimer = window.setTimeout(function () {
 			resizeTimer = null;
-			if (!bar.hidden && items[currentIndex]) {
-				var waitMs = setupItemMarquee(items[currentIndex]);
-				scheduleNext(waitMs);
+			if (!bar.hidden) {
+				syncHeaderOffsets(true);
+				if (items[currentIndex]) {
+					var waitMs = setupItemMarquee(items[currentIndex]);
+					scheduleNext(waitMs);
+				}
 			}
 		}, 180);
 	});
@@ -437,7 +646,12 @@
 				window.clearTimeout(resizeTimer);
 				resizeTimer = null;
 			}
+			if (scrollRaf !== null && typeof window.cancelAnimationFrame === 'function') {
+				window.cancelAnimationFrame(scrollRaf);
+				scrollRaf = null;
+			}
 			bar.hidden = true;
+			restoreHeaderOffsets();
 			try {
 				if (dismissMode === 'session') {
 					sessionStorage.setItem(key, '1');
